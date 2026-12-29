@@ -24,6 +24,21 @@ function wajib_login($role = null) {
     if ($role && $_SESSION['user']['role'] !== $role) {
         kirim(['pesan' => 'Akses Ditolak'], 403);
     }
+    // Cek ulang ke database: akun yang sudah dihapus tidak boleh tetap masuk
+    global $db;
+    $stmt = $db -> prepare('SELECT id, nama, role FROM users WHERE id = ?');
+    $stmt -> bind_param('i',$_SESSION['user']['id']);
+    $stmt -> execute();
+    $akun = $stmt -> get_result() -> fetch_assoc();
+    if(!$akun) {
+        session_destroy();
+        kirim(['pesan' => 'Akun sudah tidak ada, silakan login lagi'], 401);
+    }
+    $_SESSION['user'] = $akun;
+
+    if($role && $_SESSION['user']['id'] !== $role) {
+        kirim(['pesan' => 'Akses ditolak'], 403);
+    }
     return  $_SESSION['user'];
 }
 
