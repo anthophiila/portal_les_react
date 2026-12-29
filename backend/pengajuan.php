@@ -23,6 +23,33 @@ if ($metode === 'GET') {
     kirim($stmt->get_result()->fetch_all(MYSQLI_ASSOC));
 }
 
+// Edit alasan atau batalkan: hanya milik sendiri dan masih Pending
+if ($metode === 'PUT' || $metode === 'DELETE') {
+    wajib_login('siswa');
+    $id = (int) ($_GET['id'] ?? 0);
+
+    if ($metode === 'DELETE') {
+        $stmt = $db->prepare("DELETE FROM pengajuan WHERE id = ? AND siswa_id = ? AND status = 'Pending'");
+        $stmt->bind_param('ii', $id, $user['id']);
+        $stmt->execute();
+        if ($stmt->affected_rows === 0) kirim(['pesan' => 'Pengajuan tidak bisa dibatalkan'], 409);
+        kirim(['pesan' => 'Pengajuan dibatalkan']);
+    }
+
+    $alasan = trim(input()['alasan'] ?? '');
+    if ($alasan === '') kirim(['pesan' => 'Alasan wajib diisi'], 422);
+
+    $stmt = $db->prepare("SELECT id FROM pengajuan WHERE id = ? AND siswa_id = ? AND status = 'Pending'");
+    $stmt->bind_param('ii', $id, $user['id']);
+    $stmt->execute();
+    if (!$stmt->get_result()->fetch_assoc()) kirim(['pesan' => 'Pengajuan tidak bisa diubah'], 409);
+
+    $stmt = $db->prepare("UPDATE pengajuan SET alasan = ? WHERE id = ? AND status = 'Pending'");
+    $stmt->bind_param('si', $alasan, $id);
+    $stmt->execute();
+    kirim(['pesan' => 'Pengajuan diubah']);
+}
+
 if ($metode !== 'POST') kirim(['pesan' => 'Metode tidak didukung'], 405);
 
 wajib_login('siswa');
