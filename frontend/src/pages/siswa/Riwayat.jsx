@@ -7,8 +7,8 @@ export default function Riwayat() {
   const [data, setData] = useState([])
   const [error, setError] = useState('')
 
-  function muat() {git add backend/pengajuan.php frontend/src/pages/siswa/Riwayat.jsx
-    api('pengajuan.php')
+  function muat() {
+      api('pengajuan.php')
       .then(setData)
       .catch((err) => setError(err.message))
   }
